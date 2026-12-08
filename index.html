@@ -25,6 +25,7 @@ h1{font:600 clamp(36px,5vw,52px)/1.05 "Cormorant Garamond",Georgia,serif;letter-
 .sub{margin:0 0 22px;color:var(--soft);font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 blockquote{margin:0;transition:opacity .35s ease;text-shadow:0 1px 10px rgba(0,0,0,.9)}
 blockquote.out{opacity:0}
+#qt{white-space:pre-line}
 #qt{font:italic 500 clamp(20px,2.3vw,25px)/1.3 "Cormorant Garamond",Georgia,serif;margin:0 0 8px;max-width:34ch;text-wrap:balance}
 #qa{display:block;font-style:normal;font-size:14px;color:var(--fire)}
 .hint{position:absolute;left:max(5vw,16px);bottom:clamp(20px,4vw,40px);margin:0;color:var(--soft);font-size:14px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.9)}
@@ -72,11 +73,39 @@ const quotes=[
 ['У кого есть зачем жить, тот вынесет почти любое как.','Ницше, «Сумерки идолов»'],
 ['Этот мир был, есть и будет вечно живым огнём, мерами разгорающимся и мерами угасающим.','Гераклит'],
 ['Не бывает плохой погоды, бывает плохая одежда.','норвежская поговорка'],
-['Человек не уступает ни ангелам, ни смерти, иначе как по слабости своей немощной воли.','эпиграф к «Лигейе» По, приписывается Гленвиллу']
+['Человек не уступает ни ангелам, ни смерти, иначе как по слабости своей немощной воли.','эпиграф к «Лигейе» По, приписывается Гленвиллу'],
+['Для меня есть только путешествие по путям, у которых есть сердце.','дон Хуан, «Учение дона Хуана»'],
+['Лучше стереть всю личную историю: это освобождает от обременяющих мыслей других людей.','дон Хуан, «Путешествие в Икстлан»'],
+['Вскоре ты всё забудешь, и вскоре все забудут тебя.','Марк Аврелий, «Наедине с собой»'],
+['Пока мы откладываем жизнь, она проходит.','Сенека, «Письма к Луцилию»'],
+['Нет попутного ветра для того, кто не знает, в какую гавань плывёт.','Сенека, «Письма к Луцилию»'],
+['Людей мучают не вещи, а их представления о вещах.','Эпиктет, «Энхиридион»'],
+['В одну и ту же реку нельзя войти дважды.','Гераклит'],
+['Характер человека — его судьба.','Гераклит'],
+['Путь в тысячу ли начинается с первого шага.','Лао-цзы, «Дао дэ цзин»'],
+['Знающий не говорит, говорящий не знает.','Лао-цзы, «Дао дэ цзин»'],
+['Если долго смотреть в бездну, бездна тоже смотрит в тебя.','Ницше, «По ту сторону добра и зла»'],
+['То, что меня не убивает, делает меня сильнее.','Ницше, «Сумерки идолов»'],
+['На голой ветке\nВорон сидит одиноко.\nОсенний вечер.','Мацуо Басё, пер. В. Марковой'],
+['Мысль изречённая есть ложь.','Тютчев, «Silentium!»'],
+['Мело, мело по всей земле\nВо все пределы.\nСвеча горела на столе,\nСвеча горела.','Пастернак, «Зимняя ночь»'],
+['Не все, кто странствуют, потерялись.','Толкин, «Властелин колец»'],
+['Посреди зимы я обнаружил в себе непобедимое лето.','Альбер Камю, «Возвращение в Типасу»'],
+['Большинство людей живут в тихом отчаянии.','Генри Торо, «Уолден»'],
+['Помни себя всегда и везде.','Гурджиев'],
+['Всему своё время, и время всякой вещи под небом.','Екклесиаст'],
+['Во многой мудрости много печали.','Екклесиаст'],
+['Дальше — тишина.','Шекспир, «Гамлет»'],
+['Утро вечера мудренее.','русская пословица'],
+['Упади семь раз, поднимись восемь.','японская пословица']
 ];
-let qi=0;
+let bag=[],last=-1,qTimer=0;
 const q=document.getElementById('q'),qt=document.getElementById('qt'),qa=document.getElementById('qa'),load=document.getElementById('load');
-const nextQuote=()=>{qi=(qi+1)%quotes.length;q.classList.add('out');setTimeout(()=>{qt.textContent=quotes[qi][0];qa.textContent=quotes[qi][1];q.classList.remove('out')},350)};
+/* random order without repeats: shuffle the whole list, show it through, reshuffle; the quote also changes by itself every 50 s */
+const pick=()=>{if(!bag.length){bag=quotes.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}if(bag[bag.length-1]===last)bag.unshift(bag.pop())}return last=bag.pop()};
+const showQuote=i=>{qt.textContent=quotes[i][0];qa.textContent=quotes[i][1]};
+const nextQuote=()=>{const i=pick();q.classList.add('out');setTimeout(()=>{showQuote(i);q.classList.remove('out')},350);clearInterval(qTimer);qTimer=setInterval(nextQuote,50000)};
+showQuote(pick());qTimer=setInterval(nextQuote,50000);
 
 const NOISE=`
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
