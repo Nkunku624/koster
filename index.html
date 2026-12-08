@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Костёр</title>
-<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
+<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Над лесом идёт снежная гроза: тучи, молнии с громом, вспышки заливают поляну холодным светом; кнопка «Гроза» включает и выключает её. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=PT+Sans:wght@400;700&display=swap">
@@ -34,7 +34,9 @@ blockquote.out{opacity:0}
 .btn:hover{background:rgba(255,130,50,.3)}
 .btn:active{transform:scale(.97)}
 .btn:focus-visible{outline:2px solid #ffd08a;outline-offset:3px}
-@media(max-width:600px){.hint{display:none}.btn{right:50%;transform:translateX(50%);bottom:18px}.btn:active{transform:translateX(50%) scale(.97)}.sub{margin-bottom:16px}}
+#storm{bottom:calc(clamp(20px,4vw,40px) + 60px);border-color:rgba(165,185,255,.5);background:rgba(120,150,255,.14);color:#e2e8ff}
+#storm:hover{background:rgba(120,150,255,.28)}
+@media(max-width:600px){#storm{bottom:78px}.hint{display:none}.btn{right:50%;transform:translateX(50%);bottom:18px}.btn:active{transform:translateX(50%) scale(.97)}.sub{margin-bottom:16px}}
 </style>
 </head>
 <body>
@@ -46,6 +48,7 @@ blockquote.out{opacity:0}
 </header>
 <p class="hint">Крути сцену мышкой или пальцем, колесо — ближе и дальше</p>
 <p id="load">Разжигаем костёр…</p>
+<button class="btn" id="storm" type="button" aria-pressed="true">Гроза: вкл</button>
 <button class="btn" id="log" type="button">Подкинуть полено</button>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
@@ -131,13 +134,13 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMat
 vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
 fragmentShader:'varying vec3 vP;void main(){float h=clamp(vP.y,0.0,1.0);vec3 c=mix(vec3(0.010,0.016,0.036),vec3(0.0012,0.0022,0.0065),pow(h,0.5));gl_FragColor=vec4(c,1.0);}'})));
 const starPts=(n,size)=>{const p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const u=R()*Math.PI*2,v=.06+R()*.94,r=280,s=Math.sqrt(1-v*v);p[i*3]=Math.cos(u)*s*r;p[i*3+1]=v*r;p[i*3+2]=Math.sin(u)*s*r;const b=.25+R()*.75;c[i*3]=b*.9;c[i*3+1]=b*.93;c[i*3+2]=b}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));return new THREE.Points(g,new THREE.PointsMaterial({size,sizeAttenuation:false,vertexColors:true,map:dot,transparent:true,depthWrite:false,fog:false}))};
-scene.add(starPts(2200,1.6*PR),starPts(160,3*PR));
+for(const st of [starPts(2200,1.6*PR),starPts(160,3*PR)]){st.renderOrder=-2;scene.add(st)}
 const moonDir=new THREE.Vector3(-.55,.42,-.72).normalize();
 const moonT=tex(256,256,g=>{g.fillStyle='#f3eddd';g.beginPath();g.arc(128,128,128,0,7);g.fill();for(let i=0;i<22;i++){g.fillStyle=`rgba(150,145,130,${.08+R()*.18})`;g.beginPath();g.arc(40+R()*176,40+R()*176,6+R()*30,0,7);g.fill()}});
 const moon=new THREE.Mesh(new THREE.CircleGeometry(7,48),new THREE.MeshBasicMaterial({map:moonT,fog:false,transparent:true}));
-moon.position.copy(moonDir).multiplyScalar(240);moon.lookAt(0,0,0);scene.add(moon);
+moon.position.copy(moonDir).multiplyScalar(240);moon.lookAt(0,0,0);moon.renderOrder=-2;scene.add(moon);
 const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:dot,color:0x7f93c8,transparent:true,opacity:.22,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
-halo.position.copy(moon.position);halo.scale.set(70,70,1);scene.add(halo);
+halo.position.copy(moon.position);halo.scale.set(70,70,1);halo.renderOrder=-2;scene.add(halo);
 
 /* lights */
 const moonLight=new THREE.DirectionalLight(0x9fb4e8,.55);
@@ -148,6 +151,54 @@ scene.add(new THREE.HemisphereLight(0x27365a,0x0b0d14,.45));
 const fireLight=new THREE.PointLight(0xff8a3c,20,0,2);fireLight.position.set(0,1.15,0);fireLight.castShadow=true;
 fireLight.shadow.mapSize.set(1024,1024);fireLight.shadow.bias=-.004;fireLight.shadow.camera.near=.15;fireLight.shadow.camera.far=40;scene.add(fireLight);
 const lowLight=new THREE.PointLight(0xff5a1a,4,0,2);lowLight.position.set(0,.3,0);scene.add(lowLight);
+
+/* thunderstorm: clouds, lightning, flash, thunder */
+const cloudMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uStorm:{value:0},uFlash:{value:0},uFDir:{value:new THREE.Vector3(0,.3,-1).normalize()}},side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,
+vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+fragmentShader:`uniform float uTime,uStorm,uFlash;uniform vec3 uFDir;varying vec3 vP;${NOISE}
+float cf(vec3 p){float f=0.0,a=0.5;for(int i=0;i<4;i++){f+=a*snoise(p);p=p*2.1+vec3(3.1,1.7,0.0);a*=0.5;}return f;}
+void main(){vec3 d=normalize(vP);vec2 uv=d.xz/(max(d.y,0.0)+0.12);
+float k=cf(vec3(uv*0.55+vec2(uTime*0.025,uTime*0.01),uTime*0.015))*0.5+0.5;
+vec3 base=vec3(0.004,0.0055,0.009)*(0.5+1.2*k);
+float g=pow(max(dot(d,normalize(uFDir)),0.0),5.0);
+vec3 lit=vec3(0.5,0.58,0.85)*uFlash*(0.06+1.3*g)*(0.3+0.9*k);
+float a=uStorm*mix(0.82,1.0,smoothstep(0.3,0.7,k))*smoothstep(-0.06,0.06,d.y);
+gl_FragColor=vec4(base+lit,a);}`});
+const clouds=new THREE.Mesh(new THREE.SphereGeometry(200,48,24),cloudMat);clouds.renderOrder=-1;scene.add(clouds);
+const flashLight=new THREE.DirectionalLight(0xc8d6ff,0);scene.add(flashLight);
+const flashHemi=new THREE.HemisphereLight(0x9aaee0,0x1a1e2a,0);scene.add(flashHemi);
+const fogBase=scene.fog.color.clone(),fogFlash=new THREE.Color(0x222b44);
+const boltMat=new THREE.MeshBasicMaterial({color:new THREE.Color(9,10,14),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
+let bolt=null;
+const makeBolt=(dir,D)=>{const segs=[];
+const sub=(a,b,disp,lvl,w,out)=>{if(!lvl){out.push([a,b,w]);return}const m=[(a[0]+b[0])/2+(R()-.5)*disp,(a[1]+b[1])/2+(R()-.5)*disp*.3];sub(a,m,disp*.55,lvl-1,w,out);sub(m,b,disp*.55,lvl-1,w,out)};
+const H=50+R()*20,main=[];sub([0,H],[(R()-.5)*24,-2],H*.32,7,1.1,main);segs.push(...main);
+for(let k=0;k<5;k++){const a=main[Math.floor(R()*main.length*.7)][0],L=8+R()*18,ang=-Math.PI/2+(R()<.5?-1:1)*(.4+R()*.6);sub(a,[a[0]+Math.cos(ang)*L,a[1]+Math.sin(ang)*L],L*.4,4,.45,segs)}
+const pos=[],right=new THREE.Vector3(-dir.z,0,dir.x),base=dir.clone().multiplyScalar(D),v=new THREE.Vector3();
+const P=(x,y)=>v.copy(base).addScaledVector(right,x).setY(y).toArray();
+for(const [a,b,w] of segs){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2,p1=P(a[0]+nx,a[1]+ny),p2=P(a[0]-nx,a[1]-ny),p3=P(b[0]+nx,b[1]+ny),p4=P(b[0]-nx,b[1]-ny);pos.push(...p1,...p2,...p3,...p2,...p4,...p3)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+if(bolt){scene.remove(bolt);bolt.geometry.dispose()}bolt=new THREE.Mesh(g,boltMat);bolt.frustumCulled=false;bolt.renderOrder=2;scene.add(bolt)};
+let AC=null,noiseBuf=null;
+const initAudio=()=>{if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*5;noiseBuf=AC.createBuffer(1,n,AC.sampleRate);const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<n;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.5}}catch(e){AC=null}};
+addEventListener('pointerdown',initAudio,{passive:true});addEventListener('keydown',initAudio);
+const thunder=(delay,loud)=>{if(!AC||AC.state!=='running')return;const t0=AC.currentTime+delay,src=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain();
+src.buffer=noiseBuf;src.playbackRate.value=.6+R()*.3;lp.type='lowpass';lp.frequency.setValueAtTime(200+900*loud,t0);lp.frequency.exponentialRampToValueAtTime(110,t0+2.8);
+g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.85*loud,t0+.04);g.gain.exponentialRampToValueAtTime(.3*loud,t0+.55);let t=t0+.55;
+for(let k=0;k<4;k++){t+=.3+R()*.6;g.gain.linearRampToValueAtTime((.18+R()*.4)*loud,t)}g.gain.exponentialRampToValueAtTime(.001,t+2);
+src.connect(lp);lp.connect(g);g.connect(AC.destination);src.start(t0,R()*1.5);src.stop(t+2.1)};
+const LZ={storm:0,target:1,next:4,t:-1,strokes:[],dir:new THREE.Vector3(0,0,-1)};
+const strike=()=>{const a=Math.atan2(controls.target.z-camera.position.z,controls.target.x-camera.position.x)+(R()-.5)*.9;LZ.dir.set(Math.cos(a),0,Math.sin(a));makeBolt(LZ.dir,90+R()*60);
+LZ.t=0;LZ.strokes=[0];let s=0;for(let k=0,n=1+Math.floor(R()*3);k<n;k++){s+=.07+R()*.16;LZ.strokes.push(s)}
+flashLight.position.copy(LZ.dir).multiplyScalar(50).setY(45);const delay=.8+R()*2.6;thunder(delay,Math.min(1,1.25-delay*.2))};
+const updStorm=(dt,T)=>{LZ.storm+=(LZ.target-LZ.storm)*Math.min(1,dt*.35);let fl=0;
+if(LZ.t>=0){LZ.t+=dt;for(const s of LZ.strokes)if(LZ.t>=s)fl+=Math.exp(-(LZ.t-s)/.07);fl=Math.min(1.4,fl);if(LZ.t>1.6)LZ.t=-1}
+if(LZ.storm>.7){LZ.next-=dt;if(LZ.next<=0){strike();LZ.next=5+R()*10}}
+boltMat.opacity=Math.min(1,fl*1.4);if(bolt)bolt.visible=fl>.02;
+flashLight.intensity=fl*.8;flashHemi.intensity=fl*.3;
+const cu=cloudMat.uniforms;cu.uFlash.value=fl;cu.uStorm.value=LZ.storm;cu.uTime.value=T;cu.uFDir.value.copy(LZ.dir).setY(.35);
+scene.fog.color.copy(fogBase).lerp(fogFlash,Math.min(1,fl*.6));moonLight.intensity=.55*(1-.65*LZ.storm);halo.material.opacity=.22*(1-LZ.storm)};
+document.getElementById('storm').addEventListener('click',e=>{LZ.target=LZ.target?0:1;const b=e.currentTarget;b.textContent=LZ.target?'Гроза: вкл':'Гроза: выкл';b.setAttribute('aria-pressed',String(!!LZ.target));initAudio()});
 
 /* ground */
 const gH=(x,z)=>{const k=THREE.MathUtils.smoothstep(Math.hypot(x,z),3,12);return k*(.35*Math.sin(x*.13)*Math.cos(z*.11)+.18*Math.sin(x*.41+z*.27)+.08*Math.sin(z*.9-x*.5)+.04*Math.sin(x*1.7)*Math.sin(z*1.3))};
@@ -419,9 +470,9 @@ let n=dt*38*heat;while(n>0){if(n>=1||R()<n)spark(false);n--}
 for(let i=0;i<SN;i++){const s=sp[i];if(s.l<s.m){s.l+=dt;s.vy*=1-.3*dt;s.vx+=Math.sin(s.l*5+s.ph)*1.1*dt;s.vz+=Math.cos(s.l*4.3+s.ph)*1.1*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;const a=Math.max(0,1-s.l/s.m),b=a*a*5;sPos[i*3]=s.x;sPos[i*3+1]=s.y;sPos[i*3+2]=s.z;sCol[i*3]=b;sCol[i*3+1]=b*(.35+.35*a);sCol[i*3+2]=b*.08}else{sPos[i*3+1]=-50}}
 sGeo.attributes.position.needsUpdate=sGeo.attributes.color.needsUpdate=true;
 for(const m of smoke){const u=m.userData;u.l+=dt;if(u.l>u.m){u.l=0;u.x=(R()-.5)*.25;u.z=(R()-.5)*.25}const t=u.l/u.m;m.position.set(u.x+t*t*1.4,1.5+t*4.8,u.z+t*.5);const s=.5+t*2.8;m.scale.set(s,s,1);m.material.opacity=.08*Math.sin(Math.PI*Math.min(1,t*1.05));m.material.rotation+=dt*.15;m.material.color.setRGB(.05+.09*(1-t)*(1-t),.05+.035*(1-t)*(1-t),.06)}
-for(let i=0;i<FN;i++){let y=fPos[i*3+1]-fV[i]*dt;fPos[i*3]+=Math.sin(T*.5+i)*.12*dt;if(y<0)y+=14;fPos[i*3+1]=y}fGeo.attributes.position.needsUpdate=true;
+const wind=LZ.storm*1.4;for(let i=0;i<FN;i++){let y=fPos[i*3+1]-fV[i]*dt,x=fPos[i*3]+(Math.sin(T*.5+i)*.12+wind)*dt;if(x>17)x-=34;if(y<0)y+=14;fPos[i*3]=x;fPos[i*3+1]=y}fGeo.attributes.position.needsUpdate=true;
 for(const m of extra){const u=m.userData;if(!u.landed){u.vy-=9.8*dt;m.position.y+=u.vy*dt;if(m.position.y<=u.rest){m.position.y=u.rest;if(Math.abs(u.vy)>1.2){u.vy=-u.vy*.22;for(let k=0;k<160;k++)spark(true)}else u.landed=true}}}
-updRaven(dt);updStranger(dt);
+updRaven(dt);updStranger(dt);updStorm(dt,T);
 if(controls.autoRotate){const az=controls.getAzimuthalAngle();if(az>.95)controls.autoRotateSpeed=-Math.abs(controls.autoRotateSpeed);else if(az<-.95)controls.autoRotateSpeed=Math.abs(controls.autoRotateSpeed)}
 controls.update();composer.render();
 if(first){first=false;load.classList.add('done')}
