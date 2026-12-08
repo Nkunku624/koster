@@ -180,7 +180,7 @@ moonLight.position.copy(moonDir).multiplyScalar(30);moonLight.castShadow=true;
 moonLight.shadow.mapSize.set(2048,2048);Object.assign(moonLight.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:80});moonLight.shadow.bias=-.0006;
 scene.add(moonLight);
 scene.add(new THREE.HemisphereLight(0x27365a,0x0b0d14,.45));
-const fireLight=new THREE.PointLight(0xff8a3c,20,0,2);fireLight.position.set(0,1.15,0);fireLight.castShadow=true;
+const fireLight=new THREE.PointLight(0xff8a3c,21,0,2);fireLight.position.set(0,1.3,0);fireLight.castShadow=true;
 fireLight.shadow.mapSize.set(1024,1024);fireLight.shadow.bias=-.004;fireLight.shadow.camera.near=.15;fireLight.shadow.camera.far=40;scene.add(fireLight);
 const lowLight=new THREE.PointLight(0xff5a1a,4,0,2);lowLight.position.set(0,.3,0);scene.add(lowLight);
 
@@ -282,9 +282,12 @@ const place=(m,a,b)=>{const d=new THREE.Vector3().subVectors(b,a);m.position.cop
 const LS=[],logAt=(a,b,r)=>{const m=makeLog(a.distanceTo(b)+.06,r);place(m,a,b);scene.add(m);LS.push([a,b,r*.95]);return m};
 for(let i=0;i<3;i++){const a=i/3*Math.PI*2+1.2,ca=Math.cos(a),sa=Math.sin(a);logAt(new THREE.Vector3(ca*.2,.18,sa*.2),new THREE.Vector3(ca*.84,.05,sa*.84),.055+rnd()*.015)}
 
-/* two logs leaning together in the fire */
+/* two more logs burning from the edge, and four logs leaning together in a teepee */
+for(const a of[-.26,4.35]){const ca=Math.cos(a),sa=Math.sin(a);logAt(new THREE.Vector3(ca*.2,.18,sa*.2),new THREE.Vector3(ca*.84,.05,sa*.84),.062)}
 logAt(new THREE.Vector3(-.52,.08,-.14),new THREE.Vector3(.12,.74,.04),.085);
 logAt(new THREE.Vector3(.5,.08,.2),new THREE.Vector3(-.1,.76,-.06),.08);
+logAt(new THREE.Vector3(-.3,.08,.43),new THREE.Vector3(.08,.8,-.08),.074);
+logAt(new THREE.Vector3(.09,.08,-.51),new THREE.Vector3(-.06,.79,.09),.077);
 
 /* bones and skulls */
 const boneMat=new THREE.MeshStandardMaterial({color:0x7d725f,roughness:.75}),boneD=new THREE.MeshStandardMaterial({color:0x3e3630,roughness:.85}),holeMat=new THREE.MeshStandardMaterial({color:0x050403,roughness:1});
@@ -635,7 +638,7 @@ for(const m of [trunks,needles,snowCaps]){m.castShadow=m.receiveShadow=true;m.in
 /* volumetric fire */
 const fireMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uCam:{value:new THREE.Vector3()},uHeat:{value:1},uFP:{value:new THREE.Vector3()},uFS:{value:new THREE.Vector3(1,1,1)},uLA:{value:LS.map(l=>l[0])},uLB:{value:LS.map(l=>l[1])},uLR:{value:LS.map(l=>l[2])}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:'varying vec3 vLocal;void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-fragmentShader:`uniform float uTime,uHeat;uniform vec3 uCam,uFP,uFS,uLA[5],uLB[5];uniform float uLR[5];varying vec3 vLocal;${NOISE}
+fragmentShader:`uniform float uTime,uHeat;uniform vec3 uCam,uFP,uFS,uLA[${LS.length}],uLB[${LS.length}];uniform float uLR[${LS.length}];varying vec3 vLocal;${NOISE}
 float fbm(vec3 p){float f=0.0,a=0.5;for(int i=0;i<3;i++){f+=a*snoise(p);p=p*2.07+vec3(1.7,0.0,3.1);a*=0.5;}return f;}
 float dens(vec3 p){float y=p.y+0.5,t=uTime;
 float n1=fbm(vec3(p.x*5.0,p.y*2.4-t*2.8,p.z*5.0));
@@ -644,7 +647,7 @@ vec2 off=vec2(n1,snoise(vec3(p.z*2.4+7.0,p.y*2.0-t*1.6,p.x*2.4)))*0.12*y;
 float r=length(p.xz+off);float w=mix(0.44,0.02,pow(y,0.75));
 float d=1.0-r/w+n1*1.0+n2*0.5-y*0.55;
 d*=smoothstep(0.0,0.06,y)*smoothstep(1.0,0.6,y)*smoothstep(0.5,0.32,length(p.xz));return clamp(d,0.0,1.0);}
-bool logHit(vec3 p){vec3 w=uFP+p*uFS;for(int i=0;i<5;i++){vec3 pa=w-uLA[i],ba=uLB[i]-uLA[i];float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);if(length(pa-ba*h)<uLR[i])return true;}return false;}
+bool logHit(vec3 p){vec3 w=uFP+p*uFS;for(int i=0;i<${LS.length};i++){vec3 pa=w-uLA[i],ba=uLB[i]-uLA[i];float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);if(length(pa-ba*h)<uLR[i])return true;}return false;}
 vec3 ramp(float x){vec3 a=vec3(0.22,0.015,0.0),b=vec3(1.0,0.2,0.015),c=vec3(1.0,0.55,0.1),e=vec3(1.0,0.8,0.42);
 return x<0.35?mix(a,b,x/0.35):x<0.7?mix(b,c,(x-0.35)/0.35):mix(c,e,min((x-0.7)/0.3,1.0));}
 void main(){vec3 ro=uCam,rd=normalize(vLocal-uCam);vec3 inv=1.0/rd,t0=(-0.5-ro)*inv,t1=(0.5-ro)*inv,tn=min(t0,t1),tf=max(t0,t1);
@@ -661,7 +664,7 @@ const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.Buf
 const sparks=new THREE.Points(sGeo,new THREE.PointsMaterial({size:.04,map:dot,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 sparks.frustumCulled=false;scene.add(sparks);
 let sNext=0;
-const spark=burst=>{const s=sp[sNext];sNext=(sNext+1)%SN;const a=R()*7,r=R()*.28;s.x=Math.cos(a)*r;s.z=Math.sin(a)*r;s.y=.2+R()*.7;s.vx=(R()-.5)*(burst?1.8:.45);s.vz=(R()-.5)*(burst?1.8:.45);s.vy=.9+R()*(burst?3.4:2.1);s.l=0;s.m=.9+R()*2.2;s.ph=R()*7};
+const spark=burst=>{const s=sp[sNext];sNext=(sNext+1)%SN;const a=R()*7,r=R()*.28;s.x=Math.cos(a)*r;s.z=Math.sin(a)*r;s.y=.25+R()*.9;s.vx=(R()-.5)*(burst?1.8:.45);s.vz=(R()-.5)*(burst?1.8:.45);s.vy=.9+R()*(burst?3.4:2.1);s.l=0;s.m=.9+R()*2.2;s.ph=R()*7};
 
 /* smoke */
 const smokeT=tex(128,128,g=>{for(let i=0;i<10;i++){const x=38+R()*52,y=38+R()*52,r=18+R()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}});
@@ -700,16 +703,16 @@ document.getElementById('log').addEventListener('click',()=>{dropLog();heat=Math
 const clock=new THREE.Clock();let T=0,first=true;const camL=new THREE.Vector3();
 const frame=()=>{const dt=Math.min(clock.getDelta(),.05);T+=dt;heat=1+(heat-1)*Math.exp(-dt/22);
 const f=.84+.08*Math.sin(T*11.3)+.05*Math.sin(T*23.7+1.3)+.04*Math.sin(T*5.1)+.03*R();
-fireLight.intensity=20*f*(.7+.3*heat);fireLight.position.set(Math.sin(T*3.1)*.05,1.15+Math.sin(T*4.3)*.04,Math.cos(T*2.7)*.05);lowLight.intensity=4*f*heat;
+fireLight.intensity=21*f*(.7+.3*heat);fireLight.position.set(Math.sin(T*3.1)*.05,1.3+Math.sin(T*4.3)*.04,Math.cos(T*2.7)*.05);lowLight.intensity=4*f*heat;
 logSide.emissiveIntensity=.6*f*heat;logEnd.emissiveIntensity=1.3*f*heat;moundMat.emissiveIntensity=1.3*f*(.6+.4*heat);
 for(const c of coals){const u=c.userData;c.material.emissiveIntensity=u.b*(.55+.45*Math.sin(T*u.sp+u.ph))*(.6+.4*heat)}
-const sy=1.25*(.85+.15*heat),sx=1.0*(.9+.1*heat);fire.scale.set(sx,sy,sx);fire.position.y=.12+sy/2;fire.updateMatrixWorld();
+const sy=1.6*(.85+.15*heat),sx=1.08*(.9+.1*heat);fire.scale.set(sx,sy,sx);fire.position.y=.12+sy/2;fire.updateMatrixWorld();
 fire.worldToLocal(camL.copy(camera.position));fireMat.uniforms.uCam.value.copy(camL);fireMat.uniforms.uFP.value.copy(fire.position);fireMat.uniforms.uFS.value.copy(fire.scale);fireMat.uniforms.uTime.value=T;fireMat.uniforms.uHeat.value=heat;
 emberMat.uniforms.uTime.value=T;emberMat.uniforms.uHeat.value=heat;finalPass.uniforms.uTime.value=T%10;
 let n=dt*38*heat;while(n>0){if(n>=1||R()<n)spark(false);n--}
 for(let i=0;i<SN;i++){const s=sp[i];if(s.l<s.m){s.l+=dt;s.vy*=1-.3*dt;s.vx+=Math.sin(s.l*5+s.ph)*1.1*dt;s.vz+=Math.cos(s.l*4.3+s.ph)*1.1*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;const a=Math.max(0,1-s.l/s.m),b=a*a*5;sPos[i*3]=s.x;sPos[i*3+1]=s.y;sPos[i*3+2]=s.z;sCol[i*3]=b;sCol[i*3+1]=b*(.35+.35*a);sCol[i*3+2]=b*.08}else{sPos[i*3+1]=-50}}
 sGeo.attributes.position.needsUpdate=sGeo.attributes.color.needsUpdate=true;
-for(const m of smoke){const u=m.userData;u.l+=dt;if(u.l>u.m){u.l=0;u.x=(R()-.5)*.25;u.z=(R()-.5)*.25}const t=u.l/u.m;m.position.set(u.x+t*t*1.4,1.5+t*4.8,u.z+t*.5);const s=.5+t*2.8;m.scale.set(s,s,1);m.material.opacity=.08*Math.sin(Math.PI*Math.min(1,t*1.05));m.material.rotation+=dt*.15;m.material.color.setRGB(.05+.09*(1-t)*(1-t),.05+.035*(1-t)*(1-t),.06)}
+for(const m of smoke){const u=m.userData;u.l+=dt;if(u.l>u.m){u.l=0;u.x=(R()-.5)*.25;u.z=(R()-.5)*.25}const t=u.l/u.m;m.position.set(u.x+t*t*1.4,1.8+t*4.8,u.z+t*.5);const s=.5+t*2.8;m.scale.set(s,s,1);m.material.opacity=.08*Math.sin(Math.PI*Math.min(1,t*1.05));m.material.rotation+=dt*.15;m.material.color.setRGB(.05+.09*(1-t)*(1-t),.05+.035*(1-t)*(1-t),.06)}
 const gust=LZ.storm*Math.max(.6,2.4+1.6*Math.sin(T*.37)+1.1*Math.sin(T*1.13+1)+.6*Math.sin(T*2.9)),wz=LZ.storm*.9*Math.sin(T*.21),fall=1+LZ.storm;
 for(let i=0;i<FN;i++){const v=fV[i];let x=fPos[i*3]+(Math.sin(T*.5+i)*.12+gust*(.6+.5*v))*dt,y=fPos[i*3+1]-v*fall*dt+Math.sin(T*3+i)*gust*.05*dt,z=fPos[i*3+2]+(wz+Math.cos(T*.7+i*1.3)*.1*gust)*dt;if(x>17)x-=34;else if(x<-17)x+=34;if(z>17)z-=34;else if(z<-17)z+=34;if(y<0)y+=14;fPos[i*3]=x;fPos[i*3+1]=y;fPos[i*3+2]=z}
 for(const m of drifts){const u=m.userData;u.x+=gust*u.sp*1.4*dt;if(u.x>22){u.x-=44;u.z=(R()-.5)*44}const fx=1-THREE.MathUtils.smoothstep(Math.abs(u.x),16,22),fc=THREE.MathUtils.smoothstep(Math.hypot(u.x,u.z),2,4);m.position.set(u.x,gH(u.x,u.z)+u.y,u.z);m.scale.set(u.s*1.8,u.s*.6,1);m.material.opacity=u.o*LZ.storm*fx*fc;m.material.rotation+=dt*.3}fGeo.attributes.position.needsUpdate=true;
