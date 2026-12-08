@@ -401,6 +401,9 @@ for(const sx of [-1,1]){const t2=add(new THREE.Mesh(new THREE.TorusGeometry(.057
 g.position.copy(o.pos);g.lookAt(0,0,0);scene.add(g);return g};
 person({pos:V(-1.72,0,.98),sh:.93,lean:.05,headF:.02,hunch:.5,knee:[.12,.47,.42],elbow:[.22,.64,.2],hand:[.13,.53,.42],hat:true,poncho:true,stick:true,nape:true,chest:.15,cloth:0x2b2420,pants:0x4a4038,skin:0x5a3e2e,hair:0x8a847c});
 person({pos:V(1.62,0,1.22),sh:.86,lean:.2,headF:.08,knee:[.11,.48,.42],elbow:[.15,.55,.36],hand:[.06,.64,.5],book:true,jacket:true,boots:true,glasses:true,tufts:true,chest:.165,cloth:0x1d2129,pants:0x2b2a26,cuff:0x3a3f4a,skin:0x6b4a38,hair:0x15110f});
+/* two empty seat logs in the gaps: raven and coyote, raven and Carlos */
+for(const[th,L]of[[250.5,1.15],[346.5,1.05]]){const a=th*Math.PI/180,g=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(.16,.175,L,18),[seatSide,seatEnd,seatEnd]);m.rotation.set(R()*6,0,Math.PI/2);m.position.y=.165;m.castShadow=m.receiveShadow=true;g.add(m);
+g.position.set(Math.cos(a)*2.2,0,Math.sin(a)*2.2);g.lookAt(0,0,0);g.rotateY((R()-.5)*.25);scene.add(g)}
 /* coyote: one smooth body from a signed distance field (surface nets), shell fur, bones for neck, head and tail */
 const ss=THREE.MathUtils.smoothstep,sm=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const cyG=new THREE.Group(),CP=[],CC=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
