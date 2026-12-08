@@ -544,8 +544,8 @@ CY.tailNext-=dt;if(CY.tailNext<0){CY.tailT=0;CY.tailNext=7+R()*12}
 if(CY.tailT>=0){CY.tailT+=dt;const u=CY.tailT/2.4;bTail.rotation.y=u<1?-Math.sin(u*Math.PI*2)*.22*Math.sin(u*Math.PI):0;if(u>=1)CY.tailT=-1}};
 
 
-/* the mourning angel behind the raven's stump: dark weathered stone, deep hood, head bowed over a stone sword planted in the pedestal, wings arched high and hanging to the ground, chipped and snowed on; candles burn at her feet */
-let updShrine=()=>{};
+/* the mourning angel behind the fire, home of the raven: dark weathered stone, deep hood, head bowed over a stone sword planted in the pedestal, wings arched high and hanging to the ground, chipped and snowed on; candles burn at her feet */
+let updShrine=()=>{};const PERCH=new THREE.Vector3();
 {const pE=(c,r,rot,k=.03,sub)=>{const e=new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(rot||[0,0,0]))).invert()).elements,m=Math.max(...r);
 return{k,sub,lo:c.map(v=>v-m),hi:c.map(v=>v+m),f:(x,y,z)=>{x-=c[0];y-=c[1];z-=c[2];const a=(e[0]*x+e[3]*y+e[6]*z)/r[0],b=(e[1]*x+e[4]*y+e[7]*z)/r[1],d=(e[2]*x+e[5]*y+e[8]*z)/r[2],k0=Math.hypot(a,b,d),k1=Math.hypot(a/r[0],b/r[1],d/r[2]);return k1<1e-9?-m:k0*(k0-1)/k1}}};
 const pR=(a,b,r1,r2,k=.03,dsp)=>{const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],l2=bx*bx+by*by+bz*bz,rr=r1-r2,a2=l2-rr*rr,il=1/l2,m=Math.max(r1,r2)+(dsp?.03:0);
@@ -614,7 +614,7 @@ const phiAt=s=>(s<sWr?-112+20*s/sWr:-90+38*Math.pow((s-sWr)/(1-sWr),1.3))*Math.P
 const rows=[[36,1,1,.12,0,0],[30,.5,.5,.11,.014,-3],[24,.25,.28,.09,.027,-6],[30,.5,0,.06,.037,-10]],mats=[],cols=[],wc=new THREE.Color();let hid=0;
 const M=new THREE.Matrix4(),Tw=new THREE.Matrix4(),Xv=new THREE.Vector3(),Yv=new THREE.Vector3(),Zv=new THREE.Vector3(),Pv=new THREE.Vector3();
 for(const s of[-1,1]){const root=new THREE.Vector3(s*.09,1.36,-.12),U=new THREE.Vector3(s,0,-.55).normalize(),Vv=new THREE.Vector3(0,1,-.18).normalize(),N=new THREE.Vector3().crossVectors(U,Vv).normalize(),cut=s<0?.86:1;if(N.z<0)N.negate();
-const W3=(u,v,o)=>root.clone().addScaledVector(U,u).addScaledVector(Vv,v).addScaledVector(N,o+.3*u*u);
+const W3=(u,v,o)=>root.clone().addScaledVector(U,u).addScaledVector(Vv,v).addScaledVector(N,o+.3*u*u);if(s>0)PERCH.copy(W3(A[2][0],A[2][1],.02)).addScaledVector(Vv,.045);
 for(const[n,ph0,lf,w,off,dphi]of rows)for(let j=0;j<n;j++){const s0=n===36?(j+1)/n:(j+ph0)/n,h=hh(++hid);if(s0>cut+.02||(lf&&h<.08))continue;
 const[u,v]=at(s0),ph=phiAt(s0)+dphi*Math.PI/180+(h-.5)*.08;let L=lf?lenAt(s0)*lf:.1;if(lf&&h<.24)L*=.5+h;if(s0>cut-.08)L*=.6;
 Yv.copy(U).multiplyScalar(Math.cos(ph)).addScaledVector(Vv,Math.sin(ph)).addScaledVector(N,-.25*u*Math.cos(ph)).normalize();Zv.copy(N).addScaledVector(U,-.6*u).normalize();Xv.crossVectors(Yv,Zv).normalize();Zv.crossVectors(Xv,Yv);
@@ -632,13 +632,13 @@ add(new THREE.CylinderGeometry(r*.95,r,h,12),waxM,x,y+h/2,z);for(let k=0;k<3;k++
 const f=new THREE.Sprite(flameM);f.position.set(x,y+h+.026,z);f.userData={b:.024+r*.3,ph:hh(x*31+z*17)*7};ag.add(f);flames.push(f)}
 const candle=new THREE.PointLight(0xff9a40,.9,4,2);candle.position.set(0,.35,.5);ag.add(candle);
 updShrine=T=>{const k=.85+.1*Math.sin(T*13.1)+.05*Math.sin(T*29.7);candle.intensity=.9*k;for(const f of flames){const u=f.userData,q=1+.12*Math.sin(T*17+u.ph)+.08*Math.sin(T*41+u.ph*2);f.scale.set(u.b*.55,u.b*1.4*q,1)}};
-const ax=Math.cos(296*Math.PI/180)*3.1,az=Math.sin(296*Math.PI/180)*3.1;ag.position.set(ax,gH(ax,az),az);ag.lookAt(0,ag.position.y,0);scene.add(ag)}
+const ax=Math.cos(296*Math.PI/180)*3.1,az=Math.sin(296*Math.PI/180)*3.1;ag.position.set(ax,gH(ax,az),az);ag.lookAt(0,ag.position.y,0);scene.add(ag);ag.updateMatrixWorld(true);PERCH.applyMatrix4(fig.matrixWorld)}
 
 /* raven */
 const ravenMat=new THREE.MeshStandardMaterial({color:0x14161f,roughness:.3,metalness:.35,side:THREE.DoubleSide});
 ravenMat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.026,.036,.075)*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.8);')};
-const PSEAT=new THREE.Vector3(.95,.62+.143,-1.95);
-const stump=new THREE.Mesh(new THREE.CylinderGeometry(.15,.2,.62,16),[seatSide,seatEnd,seatEnd]);stump.position.set(PSEAT.x,.31,PSEAT.z);stump.castShadow=stump.receiveShadow=true;scene.add(stump);
+/* the raven's home is the peak of the angel's right wing */
+const PSEAT=PERCH.clone().add(new THREE.Vector3(0,.143,0));
 const raven=new THREE.Group(),rb=new THREE.Group();raven.add(rb);
 const rpart=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,ravenMat);m.position.set(x,y,z);m.castShadow=true;return m};
 const bodyM=rpart(new THREE.SphereGeometry(1,22,16),0,0,0);bodyM.scale.set(.072,.078,.2);rb.add(bodyM);
@@ -668,7 +668,7 @@ RV.curve=new THREE.CatmullRomCurve3([PSEAT.clone(),PSEAT.clone().addScaledVector
 RV.state='leave';RV.t=0;RV.dur=6.5};
 const startReturn=()=>{const d=rDir(),a0=Math.atan2(d.z,d.x),cw=R()<.5?1:-1,pts=[d.clone().multiplyScalar(48).addScaledVector(UPV,18),d.clone().multiplyScalar(16).addScaledVector(UPV,10)];
 for(let k=0;k<4;k++){const a=a0+cw*(k+1)*1.25;pts.push(new THREE.Vector3(Math.cos(a)*2.5,2.1-k*.15,Math.sin(a)*2.5))}
-const side=new THREE.Vector3(toFire.z,0,-toFire.x);pts.push(PSEAT.clone().addScaledVector(side,1.7).addScaledVector(UPV,.9),PSEAT.clone().addScaledVector(side,.25).addScaledVector(UPV,.12),PSEAT.clone());
+pts.push(PSEAT.clone().addScaledVector(toFire,1.4).addScaledVector(UPV,.9),PSEAT.clone().addScaledVector(toFire,.25).addScaledVector(UPV,.15),PSEAT.clone());
 RV.curve=new THREE.CatmullRomCurve3(pts);RV.state='return';RV.t=0;RV.dur=12;raven.visible=true};
 const updRaven=dt=>{RV.t+=dt;let amp=0,fr=0,target=0,pT=0,hx=0,hy=0;
 if(RV.state==='perch'){raven.position.copy(PSEAT);raven.lookAt(0,PSEAT.y,0);const h=RV.t%5.3;if(h<.25)raven.position.y+=Math.sin(h/.25*Math.PI)*.04;
