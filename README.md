@@ -16,7 +16,3 @@
 - Деревья — InstancedMesh, текстуры коры и углей рисуются на canvas при загрузке.
 
 3D simplex noise — webgl-noise, Ashima Arts и Stefan Gustavson, лицензия MIT.
-
-## Версия на Godot
-
-В папке `godot/` лежит та же сцена на Godot 4.3+ (Forward+): объёмный туман, 60 тысяч снежинок на видеокарте, тени от огня и луны, синтезированный гром. Как открыть и чем управлять, написано в `godot/README.md`.
