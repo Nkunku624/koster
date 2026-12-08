@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Костёр</title>
-<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Над лесом идёт снежная гроза: тучи, молнии с громом, вспышки заливают поляну холодным светом; кнопка «Гроза» включает и выключает её. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
+<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Над лесом идёт снежная гроза: тучи, молнии, гром (звук включается отдельной кнопкой), вспышки заливают поляну холодным светом; кнопка «Гроза» включает и выключает её. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=PT+Sans:wght@400;700&display=swap">
@@ -36,7 +36,9 @@ blockquote.out{opacity:0}
 .btn:focus-visible{outline:2px solid #ffd08a;outline-offset:3px}
 #storm{bottom:calc(clamp(20px,4vw,40px) + 60px);border-color:rgba(165,185,255,.5);background:rgba(120,150,255,.14);color:#e2e8ff}
 #storm:hover{background:rgba(120,150,255,.28)}
-@media(max-width:600px){#storm{bottom:78px}.hint{display:none}.btn{right:50%;transform:translateX(50%);bottom:18px}.btn:active{transform:translateX(50%) scale(.97)}.sub{margin-bottom:16px}}
+#snd{bottom:calc(clamp(20px,4vw,40px) + 120px);border-color:rgba(165,185,255,.35);background:rgba(120,150,255,.08);color:#c9d2f0;min-height:40px;font-size:14px}
+#snd:hover{background:rgba(120,150,255,.22)}
+@media(max-width:600px){#storm{bottom:78px}#snd{bottom:138px}.hint{display:none}.btn{right:50%;transform:translateX(50%);bottom:18px}.btn:active{transform:translateX(50%) scale(.97)}.sub{margin-bottom:16px}}
 </style>
 </head>
 <body>
@@ -48,6 +50,7 @@ blockquote.out{opacity:0}
 </header>
 <p class="hint">Крути сцену мышкой или пальцем, колесо — ближе и дальше</p>
 <p id="load">Разжигаем костёр…</p>
+<button class="btn" id="snd" type="button" aria-pressed="false">Гром: выкл</button>
 <button class="btn" id="storm" type="button" aria-pressed="true">Гроза: вкл</button>
 <button class="btn" id="log" type="button">Подкинуть полено</button>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -181,8 +184,8 @@ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32Bu
 if(bolt){scene.remove(bolt);bolt.geometry.dispose()}bolt=new THREE.Mesh(g,boltMat);bolt.frustumCulled=false;bolt.renderOrder=2;scene.add(bolt)};
 let AC=null,noiseBuf=null;
 const initAudio=()=>{if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*5;noiseBuf=AC.createBuffer(1,n,AC.sampleRate);const d=noiseBuf.getChannelData(0);let b=0;for(let i=0;i<n;i++){b=(b+.02*(Math.random()*2-1))/1.02;d[i]=b*3.5}}catch(e){AC=null}};
-addEventListener('pointerdown',initAudio,{passive:true});addEventListener('keydown',initAudio);
-const thunder=(delay,loud)=>{if(!AC||AC.state!=='running')return;const t0=AC.currentTime+delay,src=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain();
+let soundOn=false;
+const thunder=(delay,loud)=>{if(!soundOn||!AC||AC.state!=='running')return;const t0=AC.currentTime+delay,src=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain();
 src.buffer=noiseBuf;src.playbackRate.value=.6+R()*.3;lp.type='lowpass';lp.frequency.setValueAtTime(200+900*loud,t0);lp.frequency.exponentialRampToValueAtTime(110,t0+2.8);
 g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.85*loud,t0+.04);g.gain.exponentialRampToValueAtTime(.3*loud,t0+.55);let t=t0+.55;
 for(let k=0;k<4;k++){t+=.3+R()*.6;g.gain.linearRampToValueAtTime((.18+R()*.4)*loud,t)}g.gain.exponentialRampToValueAtTime(.001,t+2);
@@ -198,7 +201,8 @@ boltMat.opacity=Math.min(1,fl*1.4);if(bolt)bolt.visible=fl>.02;
 flashLight.intensity=fl*.8;flashHemi.intensity=fl*.3;
 const cu=cloudMat.uniforms;cu.uFlash.value=fl;cu.uStorm.value=LZ.storm;cu.uTime.value=T;cu.uFDir.value.copy(LZ.dir).setY(.35);
 scene.fog.color.copy(fogBase).lerp(fogFlash,Math.min(1,fl*.6));moonLight.intensity=.55*(1-.65*LZ.storm);halo.material.opacity=.22*(1-LZ.storm)};
-document.getElementById('storm').addEventListener('click',e=>{LZ.target=LZ.target?0:1;const b=e.currentTarget;b.textContent=LZ.target?'Гроза: вкл':'Гроза: выкл';b.setAttribute('aria-pressed',String(!!LZ.target));initAudio()});
+document.getElementById('storm').addEventListener('click',e=>{LZ.target=LZ.target?0:1;const b=e.currentTarget;b.textContent=LZ.target?'Гроза: вкл':'Гроза: выкл';b.setAttribute('aria-pressed',String(!!LZ.target))});
+document.getElementById('snd').addEventListener('click',e=>{soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Гром: вкл':'Гром: выкл';b.setAttribute('aria-pressed',String(soundOn));if(soundOn)initAudio();else if(AC)AC.suspend()});
 
 /* ground */
 const gH=(x,z)=>{const k=THREE.MathUtils.smoothstep(Math.hypot(x,z),3,12);return k*(.35*Math.sin(x*.13)*Math.cos(z*.11)+.18*Math.sin(x*.41+z*.27)+.08*Math.sin(z*.9-x*.5)+.04*Math.sin(x*1.7)*Math.sin(z*1.3))};
