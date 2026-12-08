@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Костёр</title>
-<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Над лесом идёт снежная гроза: тучи, молнии, гром (звук включается отдельной кнопкой), вспышки заливают поляну холодным светом; кнопка «Гроза» включает и выключает её. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
+<meta name="claude:search" content="3D-костёр на дне заснеженной долины, склоны в ёлках, метель с позёмкой: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Над лесом идёт снежная гроза: тучи, молнии, гром (звук включается отдельной кнопкой), вспышки заливают поляну холодным светом; кнопка «Гроза» включает и выключает её. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=PT+Sans:wght@400;700&display=swap">
@@ -170,7 +170,7 @@ gl_FragColor=vec4(base+lit,a);}`});
 const clouds=new THREE.Mesh(new THREE.SphereGeometry(200,48,24),cloudMat);clouds.renderOrder=-1;scene.add(clouds);
 const flashLight=new THREE.DirectionalLight(0xc8d6ff,0);scene.add(flashLight);
 const flashHemi=new THREE.HemisphereLight(0x9aaee0,0x1a1e2a,0);scene.add(flashHemi);
-const fogBase=scene.fog.color.clone(),fogFlash=new THREE.Color(0x222b44);
+const fogBase=scene.fog.color.clone(),fogStorm=new THREE.Color(0x0d1324),fogFlash=new THREE.Color(0x222b44);
 const boltMat=new THREE.MeshBasicMaterial({color:new THREE.Color(9,10,14),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
 let bolt=null;
 const makeBolt=(dir,D)=>{const segs=[];
@@ -200,12 +200,12 @@ if(LZ.storm>.7){LZ.next-=dt;if(LZ.next<=0){strike();LZ.next=5+R()*10}}
 boltMat.opacity=Math.min(1,fl*1.4);if(bolt)bolt.visible=fl>.02;
 flashLight.intensity=fl*.8;flashHemi.intensity=fl*.3;
 const cu=cloudMat.uniforms;cu.uFlash.value=fl;cu.uStorm.value=LZ.storm;cu.uTime.value=T;cu.uFDir.value.copy(LZ.dir).setY(.35);
-scene.fog.color.copy(fogBase).lerp(fogFlash,Math.min(1,fl*.6));moonLight.intensity=.55*(1-.65*LZ.storm);halo.material.opacity=.22*(1-LZ.storm)};
+scene.fog.density=.05+.022*LZ.storm;scene.fog.color.copy(fogBase).lerp(fogStorm,LZ.storm*.8).lerp(fogFlash,Math.min(1,fl*.6));moonLight.intensity=.55*(1-.65*LZ.storm);halo.material.opacity=.22*(1-LZ.storm)};
 document.getElementById('storm').addEventListener('click',e=>{LZ.target=LZ.target?0:1;const b=e.currentTarget;b.textContent=LZ.target?'Гроза: вкл':'Гроза: выкл';b.setAttribute('aria-pressed',String(!!LZ.target))});
 document.getElementById('snd').addEventListener('click',e=>{soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Гром: вкл':'Гром: выкл';b.setAttribute('aria-pressed',String(soundOn));if(soundOn)initAudio();else if(AC)AC.suspend()});
 
 /* ground */
-const gH=(x,z)=>{const k=THREE.MathUtils.smoothstep(Math.hypot(x,z),3,12);return k*(.35*Math.sin(x*.13)*Math.cos(z*.11)+.18*Math.sin(x*.41+z*.27)+.08*Math.sin(z*.9-x*.5)+.04*Math.sin(x*1.7)*Math.sin(z*1.3))};
+const gH=(x,z)=>{const k=THREE.MathUtils.smoothstep(Math.hypot(x,z),3,12),ax=Math.max(0,Math.abs(x)-5-1.5*Math.sin(z*.05));return k*(.35*Math.sin(x*.13)*Math.cos(z*.11)+.18*Math.sin(x*.41+z*.27)+.08*Math.sin(z*.9-x*.5)+.04*Math.sin(x*1.7)*Math.sin(z*1.3)+.24*Math.max(0,Math.sin(x*.55+z*.21))*Math.max(0,Math.cos(z*.37-x*.12)))+.05*Math.pow(ax,1.7)};
 const gg=new THREE.PlaneGeometry(200,200,200,200);gg.rotateX(-Math.PI/2);
 {const p=gg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,gH(p.getX(i),p.getZ(i)))}
 gg.computeVertexNormals();
@@ -394,9 +394,9 @@ const trunks=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({colo
 const needles=new THREE.InstancedMesh(coneG,new THREE.MeshStandardMaterial({color:0x163020,roughness:.95}),TN*5);
 const snowCaps=new THREE.InstancedMesh(snowG,new THREE.MeshStandardMaterial({color:0xe2e9f4,roughness:.85}),TN*5);
 {const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler();let ci=0;
-for(let i=0;i<TN;i++){const a=rnd()*Math.PI*2,r=8.5+Math.pow(rnd(),.75)*55,x=Math.cos(a)*r,z=Math.sin(a)*r,y=gH(x,z)-.1,H=5+rnd()*8;Q.setFromEuler(E.set(0,rnd()*7,(rnd()-.5)*.04));
+for(let i=0;i<TN;i++){let a,r,x,z,tr=0;do{a=rnd()*Math.PI*2;r=8.5+Math.pow(rnd(),.75)*55;x=Math.cos(a)*r;z=Math.sin(a)*r}while(Math.abs(x)<7.5&&++tr<14);const y=gH(x,z)-.4,H=5+rnd()*8;Q.setFromEuler(E.set(0,rnd()*7,(rnd()-.5)*.04));
 P.set(x,y,z);S.set(H*.035,H*.3,H*.035);M.compose(P,Q,S);trunks.setMatrixAt(i,M);
-for(let k=0;k<5;k++){const r0=H*.27*(1-k*.17),h=H*.34*(1-k*.07),cy=y+H*.22+k*H*.15+h/2;P.set(x,cy,z);S.set(r0,h,r0);M.compose(P,Q,S);needles.setMatrixAt(ci,M);P.set(x,cy+h*.22,z);S.set(r0*.84,h*.44,r0*.84);M.compose(P,Q,S);snowCaps.setMatrixAt(ci,M);ci++}}}
+for(let k=0;k<5;k++){const r0=H*.27*(1-k*.17),h=H*.34*(1-k*.07),cy=y+H*.22+k*H*.15+h/2;P.set(x,cy,z);S.set(r0,h,r0);M.compose(P,Q,S);needles.setMatrixAt(ci,M);P.set(x,cy+h*.2,z);S.set(r0*.93,h*.58,r0*.93);M.compose(P,Q,S);snowCaps.setMatrixAt(ci,M);ci++}}}
 for(const m of [trunks,needles,snowCaps]){m.castShadow=m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;scene.add(m)}
 
 /* volumetric fire */
@@ -434,11 +434,14 @@ const spark=burst=>{const s=sp[sNext];sNext=(sNext+1)%SN;const a=R()*7,r=R()*.28
 const smokeT=tex(128,128,g=>{for(let i=0;i<10;i++){const x=38+R()*52,y=38+R()*52,r=18+R()*30,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}});
 const smoke=[];for(let i=0;i<46;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeT,color:0x55585f,transparent:true,opacity:0,depthWrite:false}));m.userData={l:R()*7,m:5+R()*3,x:0,z:0};m.material.rotation=R()*7;scene.add(m);smoke.push(m)}
 
+/* blowing snow */
+const drifts=[];for(let i=0;i<95;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeT,color:0xc8d4f0,transparent:true,opacity:0,depthWrite:false}));m.userData={x:(R()-.5)*44,z:(R()-.5)*44,y:.15+R()*1.4,s:2.5+R()*4.5,o:.08+R()*.12,sp:.8+R()*.7};m.material.rotation=R()*7;scene.add(m);drifts.push(m)}
+
 /* snowfall */
-const FN=5000,fPos=new Float32Array(FN*3),fV=new Float32Array(FN);
+const FN=16000,fPos=new Float32Array(FN*3),fV=new Float32Array(FN);
 for(let i=0;i<FN;i++){fPos[i*3]=(R()-.5)*34;fPos[i*3+1]=R()*14;fPos[i*3+2]=(R()-.5)*34;fV[i]=.3+R()*.6}
 const fGeo=new THREE.BufferGeometry();fGeo.setAttribute('position',new THREE.BufferAttribute(fPos,3));
-const flakes=new THREE.Points(fGeo,new THREE.PointsMaterial({size:.03,map:dot,color:0xeef3ff,transparent:true,opacity:.8,depthWrite:false}));flakes.frustumCulled=false;flakes.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,'+(4*PR).toFixed(1)+');')};scene.add(flakes);
+const flakes=new THREE.Points(fGeo,new THREE.PointsMaterial({size:.05,map:dot,color:0xeef3ff,transparent:true,opacity:.9,depthWrite:false}));flakes.frustumCulled=false;flakes.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_PointSize=min(gl_PointSize,'+(7*PR).toFixed(1)+');')};scene.add(flakes);
 
 /* post */
 const rt=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType});
@@ -474,7 +477,9 @@ let n=dt*38*heat;while(n>0){if(n>=1||R()<n)spark(false);n--}
 for(let i=0;i<SN;i++){const s=sp[i];if(s.l<s.m){s.l+=dt;s.vy*=1-.3*dt;s.vx+=Math.sin(s.l*5+s.ph)*1.1*dt;s.vz+=Math.cos(s.l*4.3+s.ph)*1.1*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;const a=Math.max(0,1-s.l/s.m),b=a*a*5;sPos[i*3]=s.x;sPos[i*3+1]=s.y;sPos[i*3+2]=s.z;sCol[i*3]=b;sCol[i*3+1]=b*(.35+.35*a);sCol[i*3+2]=b*.08}else{sPos[i*3+1]=-50}}
 sGeo.attributes.position.needsUpdate=sGeo.attributes.color.needsUpdate=true;
 for(const m of smoke){const u=m.userData;u.l+=dt;if(u.l>u.m){u.l=0;u.x=(R()-.5)*.25;u.z=(R()-.5)*.25}const t=u.l/u.m;m.position.set(u.x+t*t*1.4,1.5+t*4.8,u.z+t*.5);const s=.5+t*2.8;m.scale.set(s,s,1);m.material.opacity=.08*Math.sin(Math.PI*Math.min(1,t*1.05));m.material.rotation+=dt*.15;m.material.color.setRGB(.05+.09*(1-t)*(1-t),.05+.035*(1-t)*(1-t),.06)}
-const wind=LZ.storm*1.4;for(let i=0;i<FN;i++){let y=fPos[i*3+1]-fV[i]*dt,x=fPos[i*3]+(Math.sin(T*.5+i)*.12+wind)*dt;if(x>17)x-=34;if(y<0)y+=14;fPos[i*3]=x;fPos[i*3+1]=y}fGeo.attributes.position.needsUpdate=true;
+const gust=LZ.storm*Math.max(.6,2.4+1.6*Math.sin(T*.37)+1.1*Math.sin(T*1.13+1)+.6*Math.sin(T*2.9)),wz=LZ.storm*.9*Math.sin(T*.21),fall=1+LZ.storm;
+for(let i=0;i<FN;i++){const v=fV[i];let x=fPos[i*3]+(Math.sin(T*.5+i)*.12+gust*(.6+.5*v))*dt,y=fPos[i*3+1]-v*fall*dt+Math.sin(T*3+i)*gust*.05*dt,z=fPos[i*3+2]+(wz+Math.cos(T*.7+i*1.3)*.1*gust)*dt;if(x>17)x-=34;else if(x<-17)x+=34;if(z>17)z-=34;else if(z<-17)z+=34;if(y<0)y+=14;fPos[i*3]=x;fPos[i*3+1]=y;fPos[i*3+2]=z}
+for(const m of drifts){const u=m.userData;u.x+=gust*u.sp*1.4*dt;if(u.x>22){u.x-=44;u.z=(R()-.5)*44}const fx=1-THREE.MathUtils.smoothstep(Math.abs(u.x),16,22),fc=THREE.MathUtils.smoothstep(Math.hypot(u.x,u.z),2,4);m.position.set(u.x,gH(u.x,u.z)+u.y,u.z);m.scale.set(u.s*1.8,u.s*.6,1);m.material.opacity=u.o*LZ.storm*fx*fc;m.material.rotation+=dt*.3}fGeo.attributes.position.needsUpdate=true;
 for(const m of extra){const u=m.userData;if(!u.landed){u.vy-=9.8*dt;m.position.y+=u.vy*dt;if(m.position.y<=u.rest){m.position.y=u.rest;if(Math.abs(u.vy)>1.2){u.vy=-u.vy*.22;for(let k=0;k<160;k++)spark(true)}else u.landed=true}}}
 updRaven(dt);updStranger(dt);updStorm(dt,T);
 if(controls.autoRotate){const az=controls.getAzimuthalAngle();if(az>.95)controls.autoRotateSpeed=-Math.abs(controls.autoRotateSpeed);else if(az<-.95)controls.autoRotateSpeed=Math.abs(controls.autoRotateSpeed)}
