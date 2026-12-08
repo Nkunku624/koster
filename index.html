@@ -195,11 +195,12 @@ const logEnd=new THREE.MeshStandardMaterial({map:endT,roughness:.9,emissive:0xff
 const makeLog=(L,r)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.88,r,L,18,1),[logSide,logEnd,logEnd]);m.castShadow=m.receiveShadow=true;return m};
 const UP=new THREE.Vector3(0,1,0);
 const place=(m,a,b)=>{const d=new THREE.Vector3().subVectors(b,a);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(UP,d.normalize())};
-for(let i=0;i<3;i++){const a=i/3*Math.PI*2+1.2,ca=Math.cos(a),sa=Math.sin(a);const m=makeLog(.66,.055+rnd()*.015);place(m,new THREE.Vector3(ca*.2,.18,sa*.2),new THREE.Vector3(ca*.84,.05,sa*.84));scene.add(m)}
+const LS=[],logAt=(a,b,r)=>{const m=makeLog(a.distanceTo(b)+.06,r);place(m,a,b);scene.add(m);LS.push([a,b,r*.95]);return m};
+for(let i=0;i<3;i++){const a=i/3*Math.PI*2+1.2,ca=Math.cos(a),sa=Math.sin(a);logAt(new THREE.Vector3(ca*.2,.18,sa*.2),new THREE.Vector3(ca*.84,.05,sa*.84),.055+rnd()*.015)}
 
 /* two logs leaning together in the fire */
-{const m1=makeLog(.74,.065);place(m1,new THREE.Vector3(-.44,.1,-.12),new THREE.Vector3(.12,.6,.04));scene.add(m1);
-const m2=makeLog(.72,.06);place(m2,new THREE.Vector3(.42,.1,.16),new THREE.Vector3(-.1,.62,-.05));scene.add(m2)}
+logAt(new THREE.Vector3(-.52,.08,-.14),new THREE.Vector3(.12,.74,.04),.085);
+logAt(new THREE.Vector3(.5,.08,.2),new THREE.Vector3(-.1,.76,-.06),.08);
 
 /* bones and skulls */
 const boneMat=new THREE.MeshStandardMaterial({color:0x7d725f,roughness:.75}),boneD=new THREE.MeshStandardMaterial({color:0x3e3630,roughness:.85}),holeMat=new THREE.MeshStandardMaterial({color:0x050403,roughness:1});
@@ -318,9 +319,9 @@ for(let k=0;k<5;k++){const r0=H*.27*(1-k*.17),h=H*.34*(1-k*.07),cy=y+H*.22+k*H*.
 for(const m of [trunks,needles,snowCaps]){m.castShadow=m.receiveShadow=true;m.instanceMatrix.needsUpdate=true;scene.add(m)}
 
 /* volumetric fire */
-const fireMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uCam:{value:new THREE.Vector3()},uHeat:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+const fireMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uCam:{value:new THREE.Vector3()},uHeat:{value:1},uFP:{value:new THREE.Vector3()},uFS:{value:new THREE.Vector3(1,1,1)},uLA:{value:LS.map(l=>l[0])},uLB:{value:LS.map(l=>l[1])},uLR:{value:LS.map(l=>l[2])}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
 vertexShader:'varying vec3 vLocal;void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-fragmentShader:`uniform float uTime,uHeat;uniform vec3 uCam;varying vec3 vLocal;${NOISE}
+fragmentShader:`uniform float uTime,uHeat;uniform vec3 uCam,uFP,uFS,uLA[5],uLB[5];uniform float uLR[5];varying vec3 vLocal;${NOISE}
 float fbm(vec3 p){float f=0.0,a=0.5;for(int i=0;i<3;i++){f+=a*snoise(p);p=p*2.07+vec3(1.7,0.0,3.1);a*=0.5;}return f;}
 float dens(vec3 p){float y=p.y+0.5,t=uTime;
 float n1=fbm(vec3(p.x*5.0,p.y*2.4-t*2.8,p.z*5.0));
@@ -329,12 +330,13 @@ vec2 off=vec2(n1,snoise(vec3(p.z*2.4+7.0,p.y*2.0-t*1.6,p.x*2.4)))*0.12*y;
 float r=length(p.xz+off);float w=mix(0.44,0.02,pow(y,0.75));
 float d=1.0-r/w+n1*1.0+n2*0.5-y*0.55;
 d*=smoothstep(0.0,0.06,y)*smoothstep(1.0,0.6,y)*smoothstep(0.5,0.32,length(p.xz));return clamp(d,0.0,1.0);}
+bool logHit(vec3 p){vec3 w=uFP+p*uFS;for(int i=0;i<5;i++){vec3 pa=w-uLA[i],ba=uLB[i]-uLA[i];float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0);if(length(pa-ba*h)<uLR[i])return true;}return false;}
 vec3 ramp(float x){vec3 a=vec3(0.22,0.015,0.0),b=vec3(1.0,0.2,0.015),c=vec3(1.0,0.55,0.1),e=vec3(1.0,0.8,0.42);
 return x<0.35?mix(a,b,x/0.35):x<0.7?mix(b,c,(x-0.35)/0.35):mix(c,e,min((x-0.7)/0.3,1.0));}
 void main(){vec3 ro=uCam,rd=normalize(vLocal-uCam);vec3 inv=1.0/rd,t0=(-0.5-ro)*inv,t1=(0.5-ro)*inv,tn=min(t0,t1),tf=max(t0,t1);
 float a=max(max(max(tn.x,tn.y),tn.z),0.0),b=min(min(tf.x,tf.y),tf.z);if(b<=a)discard;
 const int N=84;float dt=(b-a)/float(N);float t=a+dt*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 col=vec3(0.0);
-for(int i=0;i<N;i++){vec3 p=ro+rd*t;float d=dens(p);float m=smoothstep(0.1,0.16,d);if(m>0.0){float y=p.y+0.5;float temp=(0.22+d)*(1.25-y*0.7)*(0.85+0.15*uHeat);col+=ramp(clamp(temp,0.0,1.0))*m*dt*3.0;}t+=dt;}
+for(int i=0;i<N;i++){vec3 p=ro+rd*t;if(logHit(p))break;float d=dens(p);float m=smoothstep(0.1,0.16,d);if(m>0.0){float y=p.y+0.5;float temp=(0.22+d)*(1.25-y*0.7)*(0.85+0.15*uHeat);col+=ramp(clamp(temp,0.0,1.0))*m*dt*3.0;}t+=dt;}
 gl_FragColor=vec4(col*(0.75+0.25*uHeat),1.0);}`});
 const fire=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),fireMat);fire.renderOrder=10;scene.add(fire);
 
@@ -385,7 +387,7 @@ fireLight.intensity=20*f*(.7+.3*heat);fireLight.position.set(Math.sin(T*3.1)*.05
 logSide.emissiveIntensity=.6*f*heat;logEnd.emissiveIntensity=1.3*f*heat;moundMat.emissiveIntensity=1.3*f*(.6+.4*heat);
 for(const c of coals){const u=c.userData;c.material.emissiveIntensity=u.b*(.55+.45*Math.sin(T*u.sp+u.ph))*(.6+.4*heat)}
 const sy=1.25*(.85+.15*heat),sx=1.0*(.9+.1*heat);fire.scale.set(sx,sy,sx);fire.position.y=.12+sy/2;fire.updateMatrixWorld();
-fire.worldToLocal(camL.copy(camera.position));fireMat.uniforms.uCam.value.copy(camL);fireMat.uniforms.uTime.value=T;fireMat.uniforms.uHeat.value=heat;
+fire.worldToLocal(camL.copy(camera.position));fireMat.uniforms.uCam.value.copy(camL);fireMat.uniforms.uFP.value.copy(fire.position);fireMat.uniforms.uFS.value.copy(fire.scale);fireMat.uniforms.uTime.value=T;fireMat.uniforms.uHeat.value=heat;
 emberMat.uniforms.uTime.value=T;emberMat.uniforms.uHeat.value=heat;finalPass.uniforms.uTime.value=T%10;
 let n=dt*38*heat;while(n>0){if(n>=1||R()<n)spark(false);n--}
 for(let i=0;i<SN;i++){const s=sp[i];if(s.l<s.m){s.l+=dt;s.vy*=1-.3*dt;s.vx+=Math.sin(s.l*5+s.ph)*1.1*dt;s.vz+=Math.cos(s.l*4.3+s.ph)*1.1*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;const a=Math.max(0,1-s.l/s.m),b=a*a*5;sPos[i*3]=s.x;sPos[i*3+1]=s.y;sPos[i*3+2]=s.z;sCol[i*3]=b;sCol[i*3+1]=b*(.35+.35*a);sCol[i*3+2]=b*.08}else{sPos[i*3+1]=-50}}
