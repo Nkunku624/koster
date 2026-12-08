@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Костёр</title>
-<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
+<meta name="claude:search" content="3D-костёр в ночном зимнем лесу под луной: на кургане тлеющего пепла горят два бревна, вокруг кости и черепа, из пепла поднимаются чёткие языки пламени, искры, дым, снегопад, тени от огня на снегу. У огня сидят два силуэта: старик в шляпе и полосатом серапе и человек с блокнотом, оба спиной к зрителю. Сзади, между ёлок, медленно уходит в лес незнакомец в капюшоне и с посохом, спиной к огню. Иногда к огню прилетает ворон, садится на старый пень, а потом снова улетает в темноту. Сцену можно вращать мышкой или пальцем, а кнопка «Подкинуть полено» бросает в огонь новое полено и показывает цитату у огня. Похоже на интерактивную заставку-камин.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=PT+Sans:wght@400;700&display=swap">
@@ -306,6 +306,32 @@ const sp_=RV.spread,cl=1-sp_,f=Math.sin(RV.phase)*amp*sp_,f2=Math.sin(RV.phase-.
 for(const w of wings){w.w.rotation.set(-1.57*cl,w.side*1.45*cl,w.side*(f*.9+.05*sp_));w.w.scale.set(1-.25*cl,1,1-.5*cl);w.o.rotation.set(0,0,w.side*(.3*cl+f2*.8))}
 rb.position.y=-Math.sin(RV.phase)*.02*amp*sp_};
 
+/* a stranger walking away into the forest */
+const strMats=[0x17171c,0x0d0d10,0x2a2018].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,transparent:true,opacity:0}));
+const coatM=new THREE.MeshStandardMaterial({color:0x141418,roughness:1,transparent:true,opacity:0,side:THREE.DoubleSide});strMats.push(coatM);
+const [strM,strD,staffM]=strMats;
+const stranger=new THREE.Group(),sb=new THREE.Group();stranger.add(sb);stranger.visible=false;
+const sAdd=(par,geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.receiveShadow=true;par.add(m);return m};
+const sLegs=[],sArms=[];
+for(const k of [-1,1]){const h=new THREE.Group();h.position.set(k*.09,.92,0);sb.add(h);sAdd(h,new THREE.CylinderGeometry(.06,.05,.86,10),strD,0,-.43,0);sAdd(h,new THREE.BoxGeometry(.1,.07,.25),strD,0,-.885,.05);sLegs.push(h)}
+sAdd(sb,new THREE.CapsuleGeometry(.17,.42,6,14),strM,0,1.25,0).scale.set(1.15,1,.75);
+sAdd(sb,new THREE.CylinderGeometry(.21,.37,.9,22,1,true),coatM,0,.97,0);
+sAdd(sb,new THREE.SphereGeometry(1,16,10),strM,0,1.48,0).scale.set(.25,.1,.15);
+sAdd(sb,new THREE.SphereGeometry(.1,16,12),strD,0,1.66,.01);
+sAdd(sb,new THREE.SphereGeometry(.125,18,14),strM,0,1.68,-.025).scale.set(1,1.12,1.12);
+sAdd(sb,new THREE.ConeGeometry(.2,.32,18,1,true),coatM,0,1.52,-.03);
+for(const k of [-1,1]){const a=new THREE.Group();a.position.set(k*.25,1.45,0);a.rotation.z=k*.07;sb.add(a);sAdd(a,new THREE.CylinderGeometry(.055,.045,.62,10),strM,0,-.31,0);sAdd(a,new THREE.SphereGeometry(.045,10,8),strD,0,-.64,0);
+if(k>0)sAdd(a,new THREE.CylinderGeometry(.018,.022,1.75,8),staffM,0,-.5,.03).rotation.x=.12;sArms.push(a)}
+scene.add(stranger);
+const ST={t:0,dur:22,wait:6,a:new THREE.Vector3(-1.6,0,-5.2),b:new THREE.Vector3(-2.7,0,-13.2)};
+stranger.rotation.y=Math.atan2(ST.b.x-ST.a.x,ST.b.z-ST.a.z);
+const updStranger=dt=>{ST.t+=dt;if(ST.t>ST.dur+ST.wait)ST.t=0;const u=ST.t/ST.dur;
+if(u>=1){stranger.visible=false;return}stranger.visible=true;
+const x=ST.a.x+(ST.b.x-ST.a.x)*u,z=ST.a.z+(ST.b.z-ST.a.z)*u,ph=ST.t*2.6,sw=Math.sin(ph);
+stranger.position.set(x,gH(x,z)+Math.abs(Math.cos(ph))*.022,z);
+sLegs[0].rotation.x=sw*.28;sLegs[1].rotation.x=-sw*.28;sArms[0].rotation.x=-sw*.25;sArms[1].rotation.x=sw*.14;sb.rotation.z=sw*.015;
+const op=Math.min(1,ST.t/3)*Math.min(1,(ST.dur-ST.t)/5);for(const m of strMats)m.opacity=op};
+
 /* trees */
 const TN=300,trunkG=new THREE.CylinderGeometry(.6,1,1,7);trunkG.translate(0,.5,0);
 const coneG=new THREE.ConeGeometry(1,1,10,1),snowG=new THREE.ConeGeometry(1,1,10,1,true);
@@ -395,7 +421,7 @@ sGeo.attributes.position.needsUpdate=sGeo.attributes.color.needsUpdate=true;
 for(const m of smoke){const u=m.userData;u.l+=dt;if(u.l>u.m){u.l=0;u.x=(R()-.5)*.25;u.z=(R()-.5)*.25}const t=u.l/u.m;m.position.set(u.x+t*t*1.4,1.5+t*4.8,u.z+t*.5);const s=.5+t*2.8;m.scale.set(s,s,1);m.material.opacity=.08*Math.sin(Math.PI*Math.min(1,t*1.05));m.material.rotation+=dt*.15;m.material.color.setRGB(.05+.09*(1-t)*(1-t),.05+.035*(1-t)*(1-t),.06)}
 for(let i=0;i<FN;i++){let y=fPos[i*3+1]-fV[i]*dt;fPos[i*3]+=Math.sin(T*.5+i)*.12*dt;if(y<0)y+=14;fPos[i*3+1]=y}fGeo.attributes.position.needsUpdate=true;
 for(const m of extra){const u=m.userData;if(!u.landed){u.vy-=9.8*dt;m.position.y+=u.vy*dt;if(m.position.y<=u.rest){m.position.y=u.rest;if(Math.abs(u.vy)>1.2){u.vy=-u.vy*.22;for(let k=0;k<160;k++)spark(true)}else u.landed=true}}}
-updRaven(dt);
+updRaven(dt);updStranger(dt);
 if(controls.autoRotate){const az=controls.getAzimuthalAngle();if(az>.95)controls.autoRotateSpeed=-Math.abs(controls.autoRotateSpeed);else if(az<-.95)controls.autoRotateSpeed=Math.abs(controls.autoRotateSpeed)}
 controls.update();composer.render();
 if(first){first=false;load.classList.add('done')}
